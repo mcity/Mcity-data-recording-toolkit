@@ -36,7 +36,7 @@ run_name="$1"
 # Path to the base directory where the data will be saved, depending on which drive you will be saving to
 # SENSOR DRIVE
 #base_dir="/media/mcity/SENSOR_DATA_B/june4-2026"
-base_dir="/media/mcity/New Volume/july9-2026/calibration"
+base_dir="/media/mcity/New Volume/nov24-2026/calibration"
 
 # MAIN OS DRIVE
 #base_dir="/home/mcity/mcity-engineering/xujie/data-capture/may8-2026"
@@ -59,7 +59,7 @@ mkdir -p "$out_dir"
 # --- Group A: cam1-3 ---
 ros2 bag record -s mcap \
   --max-cache-size "$cam_cache" \
-  /arenacam1/images \
+  /arenacam1/image_raw \
   /arenacam1/camera_info \
   /arenacam2/images \
   /arenacam2/camera_info \
@@ -87,6 +87,12 @@ ros2 bag record -s mcap \
   /rslidar_points \
   /ins/imu \
   /ins/nav_sat_fix \
+  /ins/nav_sat_ref \
+  /ins/lever_arm \
+  /ins/ncom \
+  /ins/odometry \
+  /ins/velocity \
+  /ins/ecef_pos \
   /tf \
   /tf_static \
   -o "$out_dir/lidar_ins_tf" &

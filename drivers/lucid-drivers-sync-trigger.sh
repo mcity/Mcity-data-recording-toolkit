@@ -22,7 +22,7 @@
 ##### CONFIG #####
 # bayer_bggr8 matches a 180-deg flip (reverse_x + reverse_y) of the RGGB sensor.
 # With NO flip, use bayer_rggb8. See SYNC_TRIGGERING.md (Bayer caveat).
-pixelformat="bayer_bggr8"
+pixelformat="bayer_bggr8" # original
 #pixelformat="bayer_rggb8" # no-flip default, faster
 #pixelformat="rgb8"
 #pixelformat="bayer_rggb16"
@@ -60,6 +60,7 @@ ptp_domain=0
 # In-driver continuous rate (Hz) on the master. Defaults to 10 Hz so a fresh
 # launch self-fires (needed for continuous recording). Set to 0.0 for one-shot
 # only, then fire manually with ./trigger-all.sh.
+#action_trigger_rate=10.0
 action_trigger_rate=30.0
 
 # Publisher QoS. For RECORDING, reliable avoids silently dropping frames when
@@ -129,29 +130,29 @@ common_args="-p pixelformat:=$pixelformat -p gamma:=$gamma -p target_brightness:
 
 # Camera 1  -- ACTION MASTER (fires /trigger_all; broadcasts the action command)
 serial="254300057"
-gnome-terminal --tab --title=cam1 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam1 $common_args -p serial:=$serial -p topic:=/arenacam1/images -p camera_name:=arenacam1 -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam1.json' -p action_master:=true -p action_trigger_rate:=$action_trigger_rate -p gev_scftd:=$((0 * scftd_step)); /bin/bash"
+gnome-terminal --tab --title=cam1 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam1 $common_args -p serial:=$serial -p topic:=/arenacam1/image_raw -p camera_name:=arenacam1 -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam1.json' -p action_master:=true -p action_trigger_rate:=$action_trigger_rate -p gev_scftd:=$((0 * scftd_step)); /bin/bash"
 sleep 1
 
 # Camera 2
 serial="254300058"
-gnome-terminal --tab --title=cam2 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam2 $common_args -p serial:=$serial -p topic:=/arenacam2/images -p camera_name:=arenacam2 -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam2.json' -p gev_scftd:=$((1 * scftd_step)); /bin/bash"
+gnome-terminal --tab --title=cam2 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam2 $common_args -p serial:=$serial -p topic:=/arenacam2/image_raw -p camera_name:=arenacam2 -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam2.json' -p gev_scftd:=$((1 * scftd_step)); /bin/bash"
 sleep 1
 
 # Camera 3
 serial="254300053"
-gnome-terminal --tab --title=cam3 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam3 $common_args -p serial:=$serial -p topic:=/arenacam3/images -p camera_name:=arenacam3 -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam3.json' -p gev_scftd:=$((2 * scftd_step)); /bin/bash"
+gnome-terminal --tab --title=cam3 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam3 $common_args -p serial:=$serial -p topic:=/arenacam3/image_raw -p camera_name:=arenacam3 -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam3.json' -p gev_scftd:=$((2 * scftd_step)); /bin/bash"
 sleep 1
 
 # Camera 4
 serial="254300056"
-gnome-terminal --tab --title=cam4 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam4 $common_args -p serial:=$serial -p topic:=/arenacam4/images -p camera_name:=arenacam4 -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam4.json' -p gev_scftd:=$((3 * scftd_step)); /bin/bash"
+gnome-terminal --tab --title=cam4 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam4 $common_args -p serial:=$serial -p topic:=/arenacam4/image_raw -p camera_name:=arenacam4 -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam4.json' -p gev_scftd:=$((3 * scftd_step)); /bin/bash"
 sleep 1
 
 # Camera 5
 serial="254300055"
-gnome-terminal --tab --title=cam5 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam5 $common_args -p serial:=$serial -p topic:=/arenacam5/images -p camera_name:=arenacam5 -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam5.json' -p gev_scftd:=$((4 * scftd_step)); /bin/bash"
+gnome-terminal --tab --title=cam5 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam5 $common_args -p serial:=$serial -p topic:=/arenacam5/image_raw -p camera_name:=arenacam5 -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam5.json' -p gev_scftd:=$((4 * scftd_step)); /bin/bash"
 sleep 1
 
 # Camera 6
 serial="254300054"
-gnome-terminal --tab --title=cam6 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam6 $common_args -p serial:=$serial -p topic:=/arenacam6/images -p camera_name:=arenacam6 -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam6.json' -p gev_scftd:=$((5 * scftd_step)); /bin/bash"
+gnome-terminal --tab --title=cam6 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam6 $common_args -p serial:=$serial -p topic:=/arenacam6/image_raw -p camera_name:=arenacam6 -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam6.json' -p gev_scftd:=$((5 * scftd_step)); /bin/bash"
