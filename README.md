@@ -12,6 +12,13 @@ Hardware:
 - Six Lucid cameras (either TRI023S-CC, or TRT023S-CC)
 
 # Drivers
+## Installing the Lucid driver (ROS 2 Jazzy / Ubuntu 24.04)
+The scripts here run `arena_camera_node` from the Mcity fork of LUCID's driver (https://github.com/vincebel7/arena_camera_ros2), which adds the PTP + action-command sync. It needs LUCID's proprietary ArenaSDK, which you download yourself after logging in.
+
+1. Download the x64 Linux ArenaSDK tarball from https://thinklucid.com/downloads-hub/.
+2. Run `./drivers/install-lucid-jazzy.sh ~/Downloads/ArenaSDK_<ver>_Linux_x64.tar.gz`. It registers the SDK (asks for sudo), clones the driver to `~/arena_camera_ros2`, builds `~/arena_camera_ros2/ros2_ws`, and adds that workspace to `~/.bashrc`.
+3. In a new terminal, check the install with `ros2 pkg executables arena_camera_node`, then test one camera with `./drivers/test-driver.sh`.
+
 Main ones are "autoexposure" and "static". Stick with autoexposure unless you have a good reason; the new target luminance and gamma settings mostly resolve the discoloring issues with stock autoexposure settings. If you need trigger mode, you can set that flag to true in the config area.
 
 There is also an optional, additional rate-limiter driver which re-publishes the camera topics at a reduced framerate.

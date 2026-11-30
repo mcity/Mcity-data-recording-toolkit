@@ -1,4 +1,4 @@
-source ~/Downloads/arena_camera_ros2/ros2_ws/install/setup.bash
+source ~/arena_camera_ros2/ros2_ws/install/setup.bash
 
 pixelformat="bayer_rggb8"
 serial="254300055"
