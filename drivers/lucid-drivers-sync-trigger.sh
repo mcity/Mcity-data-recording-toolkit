@@ -1,5 +1,7 @@
 #!/bin/bash
 
+source "$(dirname "$(readlink -f "$0")")/clean-snap-env.sh"
+
 # ROS2 Camera drivers for LUCID cameras - PTP + Scheduled Action Command sync.
 #
 # Launches all six cameras with trigger_mode=true, which (in this driver) means

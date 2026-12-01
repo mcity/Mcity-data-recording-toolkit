@@ -34,11 +34,17 @@ else
     echo "then run: $0 /path/to/ArenaSDK_<ver>_Linux_x64.tar.gz"
     exit 1
   fi
-  SDK_TOP=$(tar -tzf "$SDK_TARBALL" | head -n 1 | cut -d/ -f1)
-  tar -xzf "$SDK_TARBALL" -C ~
-  SDK_SCRIPT=$(ls ~/"$SDK_TOP"/Arena_SDK*.conf | head -n 1)
-  echo "Registering ArenaSDK with $SDK_SCRIPT (sudo)"
-  (cd ~/"$SDK_TOP" && sudo sh "$(basename "$SDK_SCRIPT")")
+  # The tarball also holds a top-level README, so locate the SDK directory by
+  # its Arena_SDK_*.conf script rather than by the first entry.
+  SDK_SCRIPT_REL=$(tar -tzf "$SDK_TARBALL" | grep -m 1 -E '^[^/]+/Arena_SDK[^/]*\.conf$' || true)
+  if [ -z "$SDK_SCRIPT_REL" ]; then
+    echo "No <dir>/Arena_SDK*.conf found in $SDK_TARBALL; is this the x64 Linux ArenaSDK?"
+    exit 1
+  fi
+  SDK_DIR=~/$(dirname "$SDK_SCRIPT_REL")
+  tar -xzf "$SDK_TARBALL" -C ~ "$(dirname "$SDK_SCRIPT_REL")"
+  echo "Registering ArenaSDK in $SDK_DIR (sudo)"
+  (cd "$SDK_DIR" && sudo sh "$(basename "$SDK_SCRIPT_REL")")
 fi
 
 # --- 2. Driver source -----------------------------------------------------------
