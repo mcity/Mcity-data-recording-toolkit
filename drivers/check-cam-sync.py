@@ -2,8 +2,8 @@
 """
 Check synchronization of the six LUCID cameras in a recorded bag.
 
-Compares the sensor_msgs/Image header.stamp (the camera PTP capture time, in the
-RTK GPS timebase) across all six /arenacamN/images topics and reports the
+Compares the sensor_msgs/Image header.stamp (the camera capture time) across all
+six /arenacamN/image_raw topics (older bags: /arenacamN/images) and reports the
 cross-camera spread per shot. With PTP + scheduled action-command triggering the
 spread should be tiny (microseconds to sub-millisecond); a millisecond-or-larger
 spread means a camera is not firing on the shared trigger or PTP is not locked.
@@ -16,8 +16,9 @@ index-based comparison would report a bogus ~one-frame-period offset; matching b
 timestamp aligns the actual shots and reports the true sub-ms spread, and also
 tells you how many shots are complete vs. which cameras missed which triggers.
 
-NOTE: header.stamp is RTK GPS time, not UTC/Unix, so the absolute seconds value
-will not look like wall-clock time. Only the cross-camera DIFFERENCE matters here.
+NOTE: bags recorded with the camera_info driver have UTC stamps; older bags have
+PTP (TAI) stamps, 37 s ahead of UTC. Only the cross-camera DIFFERENCE matters
+here, so both work.
 
 Usage:
     source /opt/ros/humble/setup.bash
@@ -33,7 +34,9 @@ import rosbag2_py
 from rclpy.serialization import deserialize_message
 from rosidl_runtime_py.utilities import get_message
 
-CAMS = [f"/arenacam{i}/images" for i in range(1, 7)]
+# Current topic name first, then the pre-image_raw name so older bags still work.
+CAMS = ([f"/arenacam{i}/image_raw" for i in range(1, 7)] +
+        [f"/arenacam{i}/images" for i in range(1, 7)])
 
 
 def nearest(sorted_list, t):

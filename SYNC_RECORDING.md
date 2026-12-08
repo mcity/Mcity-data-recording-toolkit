@@ -24,8 +24,8 @@ the **recording/transport/operational** side.
 | `drivers/trigger-all-rate.sh [hz]` | Continuous shell-loop trigger variant. |
 | `drivers/check-cam-sync.py` | Read a bag and report the cross-camera `header.stamp` spread (the sync metric). |
 
-The `recorders/` scripts are **unchanged**; the camera topics (`/arenacamN/images`)
-are the same, so the existing recorders work as-is.
+Camera topics are `/arenacamN/image_raw` and `/arenacamN/camera_info` (renamed from
+`/arenacamN/images`); the `recorders/` scripts record both.
 
 ---
 
@@ -115,7 +115,7 @@ pkill -f arena_camera_node ; ros2 daemon stop      # always start clean
 
 # record (cap the cache to bound RAM — see §6):
 cd ../recorders
-ros2 bag record -s mcap --max-cache-size 4000000000 /arenacam{1,2,3,4,5,6}/images -o <out>
+ros2 bag record -s mcap --max-cache-size 4000000000 /arenacam{1,2,3,4,5,6}/image_raw -o <out>
 
 # verify sync afterward:
 python3 ../drivers/check-cam-sync.py "<out>"        # expect max spread well under 1 ms
@@ -138,7 +138,7 @@ in the launcher and run `./trigger-all.sh`.
   publisher is reliable, these CLI tools become slow reliable subscribers that back
   up under load and **under-report** (we saw `hz` read 2 Hz and `bw` read 6 MB/s
   while the bag recorded the full rate). Trust `ros2 bag info`. If you want a live
-  rate, force best-effort: `ros2 topic hz /arenacam1/images --qos-reliability best_effort`.
+  rate, force best-effort: `ros2 topic hz /arenacam1/image_raw --qos-reliability best_effort`.
 - **Don't run extra subscribers during a real capture.** Every extra reliable
   reader competes for the synchronized bursts and can *cause* the few drops you're
   trying to measure.

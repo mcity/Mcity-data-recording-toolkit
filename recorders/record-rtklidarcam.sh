@@ -12,7 +12,7 @@ output_filename="$1"
 # Path to the base directory where the data will be saved, depending on which drive you will be saving to
 # SENSOR DRIVE
 #base_dir="/media/mcity/SENSOR_DATA_B/june4-2026"
-base_dir="/media/mcity/New Volume/june29-2026/track_recordings"
+base_dir="/media/mcity/New Volume/oct26-2026"
 
 # MAIN OS DRIVE
 #base_dir="/home/mcity/mcity-engineering/xujie/data-capture/may8-2026"
@@ -28,12 +28,18 @@ qos_overrides="$(dirname "$0")/ins_reliable_qos.yaml"
 # Run the ros2 bag record command with the provided output filename, and a 55 GB cache
 ros2 bag record -s mcap \
   --qos-profile-overrides-path "$qos_overrides" \
-  /arenacam1/images \
-  /arenacam2/images \
-  /arenacam3/images \
-  /arenacam4/images \
-  /arenacam5/images \
-  /arenacam6/images \
+  /arenacam1/image_raw \
+  /arenacam1/camera_info \
+  /arenacam2/image_raw \
+  /arenacam2/camera_info \
+  /arenacam3/image_raw \
+  /arenacam3/camera_info \
+  /arenacam4/image_raw \
+  /arenacam4/camera_info \
+  /arenacam5/image_raw \
+  /arenacam5/camera_info \
+  /arenacam6/image_raw \
+  /arenacam6/camera_info \
   /ins/imu \
   /ins/nav_sat_fix \
   /rslidar_points \

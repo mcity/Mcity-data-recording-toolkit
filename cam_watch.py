@@ -8,9 +8,9 @@ long into a run each camera failed.
 
 Usage:
   python3 cam_watch.py [--timeout 2.0] [--log cam_events.csv]
-                       [--cams 1 2 3] [--topic-fmt /arenacam{n}/images]
+                       [--cams 1 2 3] [--topic-fmt /arenacam{n}/image_raw]
 
-Default topics are /arenacam1..6/images (what arena_camera_node publishes when
+Default topics are /arenacam1..6/image_raw (what arena_camera_node publishes when
 launched by drivers/lucid-drivers-sync-trigger.sh). Use --topic-fmt to change.
 
 Press Enter to mark a new launch cycle: every camera resets to WAITING and a
@@ -34,7 +34,7 @@ from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import CompressedImage, Image
 
 
-DEFAULT_TOPIC_FMT = "/arenacam{n}/images"
+DEFAULT_TOPIC_FMT = "/arenacam{n}/image_raw"
 
 
 def fmt_dur(sec):

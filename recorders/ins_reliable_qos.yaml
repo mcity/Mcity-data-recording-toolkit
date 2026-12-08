@@ -10,12 +10,45 @@
 # instead of dropping. The INS is tiny (~hundreds of bytes at 100 Hz), so the
 # reliable buffering cost is negligible. See SYNC_RECORDING.md.
 #
+# The remaining /ins/* topics below were added for the lidar-to-INS calibration
+# recording (record-lidar-ins.sh). A reliable subscription only receives data
+# from a RELIABLE publisher: if a topic is published best-effort, its entry
+# here must be removed or the bag gets zero messages on it. Check with:
+#   ros2 topic info -v /ins/<topic>
+#
+# Entries for topics that a given recorder does not subscribe to are ignored,
+# so this file is still fine for the split-cams script.
+#
 # Pass to: ros2 bag record --qos-profile-overrides-path ins_reliable_qos.yaml
 /ins/imu:
   reliability: reliable
   history: keep_last
   depth: 100
 /ins/nav_sat_fix:
+  reliability: reliable
+  history: keep_last
+  depth: 100
+/ins/nav_sat_ref:
+  reliability: reliable
+  history: keep_last
+  depth: 100
+/ins/lever_arm:
+  reliability: reliable
+  history: keep_last
+  depth: 100
+/ins/ncom:
+  reliability: reliable
+  history: keep_last
+  depth: 100
+/ins/odometry:
+  reliability: reliable
+  history: keep_last
+  depth: 100
+/ins/velocity:
+  reliability: reliable
+  history: keep_last
+  depth: 100
+/ins/ecef_pos:
   reliability: reliable
   history: keep_last
   depth: 100

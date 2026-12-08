@@ -11,6 +11,11 @@
 # Fire a synchronized shot with ./trigger-all.sh (or a steady rate with
 # ./trigger-all-rate.sh / the action_trigger_rate config below).
 #
+# Each camera publishes /arenacamN/image_raw and /arenacamN/camera_info (same
+# header/QoS as its images), with intrinsics loaded from
+# camera_intrinsics/intrinsics_matlab-camN.json. Image header stamps are UTC
+# (the driver converts the cameras' PTP/TAI time; see the driver README).
+#
 # NOTE: this SUPERSEDES lucid-drivers-autoexposure-trigger-mode.sh. With the
 # updated driver, trigger_mode=true performs action-command sync (not software
 # trigger), so that older script would configure the cameras but never fire.
@@ -93,7 +98,29 @@ qos_history_depth=30
 scftd_step=4000000        # per-camera frame-transmission-delay step (ns); 0 = off
 gev_scpd=0                # inter-packet delay (ns); 0 = off. Raise to throttle each camera's burst.
 
+# Camera intrinsics (camera_info). Resolved to an ABSOLUTE path from this
+# script's location (not the current directory), since each camera runs in its
+# own gnome-terminal tab. Override with INTRINSICS_DIR=/path/to/dir.
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+intrinsics_dir="${INTRINSICS_DIR:-$script_dir/../camera_intrinsics}"
+intrinsics_dir="$(cd "$intrinsics_dir" 2>/dev/null && pwd)" || {
+    echo "ERROR: intrinsics directory not found: ${INTRINSICS_DIR:-$script_dir/../camera_intrinsics}" >&2
+    exit 1
+}
+
 ##################
+
+# Every camera's intrinsics file must exist before any tab is launched (the
+# driver exits at startup on a missing/invalid file).
+missing=()
+for n in 1 2 3 4 5 6; do
+    [ -f "$intrinsics_dir/intrinsics_matlab-cam$n.json" ] || missing+=("$intrinsics_dir/intrinsics_matlab-cam$n.json")
+done
+if [ ${#missing[@]} -gt 0 ]; then
+    echo "ERROR: missing camera intrinsics file(s):" >&2
+    printf '  %s\n' "${missing[@]}" >&2
+    exit 1
+fi
 
 # Common args for every camera (trigger_mode on -> synchronized action capture).
 common_args="-p pixelformat:=$pixelformat -p gamma:=$gamma -p target_brightness:=$target_brightness \
@@ -133,7 +160,8 @@ launch_cam() {
 trap : INT; \
 echo \"[\$(date -Is)] START cam$n serial=$serial\" | tee -i -a $log; \
 stdbuf -oL -eL ros2 run arena_camera_node start --ros-args -r __node:=arenacam$n $common_args \
-  -p serial:=$serial -p topic:=/arenacam$n/images -p camera_name:=arenacam$n $extra 2>&1 | tee -i -a $log; \
+  -p serial:=$serial -p topic:=/arenacam$n/image_raw -p camera_name:=arenacam$n \
+  -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam$n.json' $extra 2>&1 | tee -i -a $log; \
 rc=\${PIPESTATUS[0]}; \
 echo \"[\$(date -Is)] EXIT cam$n code=\$rc\" | tee -i -a $log; \
 /bin/bash"

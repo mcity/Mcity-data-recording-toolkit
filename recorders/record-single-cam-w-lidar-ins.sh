@@ -92,7 +92,8 @@ cam_cache=4000000000
 qos_overrides="$(dirname "$0")/ins_reliable_qos.yaml"
 
 topics=(
-  "/arenacam${cam}/images"
+  "/arenacam${cam}/image_raw"
+  "/arenacam${cam}/camera_info"
   /rslidar_points
   /ins/imu
   /ins/nav_sat_fix
@@ -123,7 +124,7 @@ pid=$!
 trap 'echo; echo "Stopping recorder..."; kill -INT "$pid" 2>/dev/null' INT TERM
 
 echo "Recording (Ctrl-C to stop):"
-echo "  camera: /arenacam${cam}/images"
+echo "  camera: /arenacam${cam}/image_raw"
 echo "  output: $out_dir  (pid $pid)"
 echo
 

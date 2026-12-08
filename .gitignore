@@ -6,3 +6,4 @@ __pycache__/
 *.swo
 *~
 cam_events.csv
+.DS_Store
