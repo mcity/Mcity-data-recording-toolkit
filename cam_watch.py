@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+# NOTE: Hz shown here can read LOW when all six full-resolution image topics are
+# watched at once: this one Python process can't take in ~400 MB/s, so it drops
+# messages the cameras actually delivered. Trust the driver logs (~/cam_logs) or
+# a recorded bag for true rates, or watch the tiny per-image camera_info topics:
+#   python3 cam_watch.py --topic-fmt /arenacam{n}/camera_info
 """
 cam_watch.py - watch several camera topics and alert the moment one stops publishing.
 
@@ -31,7 +36,7 @@ from datetime import datetime
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
-from sensor_msgs.msg import CompressedImage, Image
+from sensor_msgs.msg import CameraInfo, CompressedImage, Image
 
 
 DEFAULT_TOPIC_FMT = "/arenacam{n}/image_raw"
@@ -76,6 +81,10 @@ class CamWatch(Node):
         self.csv = csv.writer(self.log_file)
         self.event(None, "watch_start", f"timeout={timeout}s")
 
+        print("NOTE: with all six image_raw topics, Hz here can read low under load "
+              "(this monitor drops frames, not the cameras).\n"
+              "      For true rates use --topic-fmt /arenacam{n}/camera_info, "
+              "the driver logs, or a bag.\n")
         print("Watching:")
         for s in self.streams:
             print(f"  {s.label} = {s.topic}")
@@ -190,8 +199,13 @@ def main():
     topics = [(n, args.topic_fmt.format(n=n)) for n in args.cams]
 
     rclpy.init()
-    node = CamWatch(topics, args.timeout, args.log,
-                    CompressedImage if args.compressed else Image)
+    if args.topic_fmt.endswith("camera_info"):
+        msg_type = CameraInfo
+    elif args.compressed:
+        msg_type = CompressedImage
+    else:
+        msg_type = Image
+    node = CamWatch(topics, args.timeout, args.log, msg_type)
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:

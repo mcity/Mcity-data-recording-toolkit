@@ -39,6 +39,10 @@ gamma=0.5
 #gamma=0.5
 target_brightness=70
 
+# Auto-exposure cap (us), passed as exposure_auto_max. Each triggered frame
+# needs exposure + ~21 ms readout, so at 30 Hz exposure must stay under ~12 ms
+# or the camera skips every other trigger (15 Hz). Override: EXPOSURE_AUTO_MAX=...
+
 # Image flip in the camera (same as the ReverseX/ReverseY toggles in ArenaView).
 # Set true to mirror. NOTE: flipping a Bayer image changes the effective Bayer
 # pattern -- if colors look wrong after flipping, see SYNC_TRIGGERING.md.
@@ -131,7 +135,9 @@ common_args="-p pixelformat:=$pixelformat -p gamma:=$gamma -p target_brightness:
 -p ptp_domain:=$ptp_domain \
 -p qos_reliability:=$qos_reliability -p qos_history:=$qos_history -p qos_history_depth:=$qos_history_depth \
 -p gev_scpd:=$gev_scpd \
--p load_default_profile:=${LOAD_PROFILE:-true}"
+-p load_default_profile:=${LOAD_PROFILE:-false} \
+-p exposure_auto_max:=${EXPOSURE_AUTO_MAX:-10000.0} \
+-p ptp_status_log:=${PTP_STATUS_LOG:-true}"
 
 # NOTE on node naming: the stock node name is hardcoded ("arena_camera_node"),
 # so all six would share the same /<node>/trigger_image service and collide.
@@ -148,9 +154,20 @@ echo "Logging to $LOGDIR"
 export RCUTILS_LOGGING_BUFFERED_STREAM=0
 export RCUTILS_CONSOLE_OUTPUT_FORMAT="[{severity}] [{time}] [{name}]: {message}"
 
+# The camera's default profile is NOT reloaded on each launch (LOAD_PROFILE
+# defaults to false): stalls consistently started right after that load, and
+# skipping it ran clean in testing. LOAD_PROFILE=true restores the old behavior.
+
 # Optional: pass camera numbers to launch only those, e.g. "./lucid-drivers-sync-trigger.sh 3"
 CAMS="${*:-1 2 3 4 5 6}"
-echo "Launching cameras: $CAMS (gap ${LAUNCH_GAP:-1}s, trigger rate $action_trigger_rate Hz, flip x=$reverse_x y=$reverse_y, $pixelformat, load_profile=${LOAD_PROFILE:-true})"
+echo "Launching cameras: $CAMS (master cam$MASTER, gap ${LAUNCH_GAP:-1}s, trigger rate $action_trigger_rate Hz, flip x=$reverse_x y=$reverse_y, $pixelformat, load_profile=${LOAD_PROFILE:-false})"
+
+# Which camera is the action master (fires the triggers). Default cam1.
+# Test override: MASTER=3 ./lucid-drivers-sync-trigger.sh
+MASTER="${MASTER:-1}"
+master_args() {
+  [[ "$1" == "$MASTER" ]] && echo "-p action_master:=true -p action_trigger_rate:=$action_trigger_rate"
+}
 
 launch_cam() {
   local n=$1 serial=$2 extra=$3
@@ -168,14 +185,14 @@ echo \"[\$(date -Is)] EXIT cam$n code=\$rc\" | tee -i -a $log; \
 }
 
 # Camera 1  -- ACTION MASTER (fires /trigger_all; broadcasts the action command)
-launch_cam 1 254300057 "-p action_master:=true -p action_trigger_rate:=$action_trigger_rate -p gev_scftd:=$((0 * scftd_step))"
+launch_cam 1 254300057 "$(master_args 1) -p gev_scftd:=$((0 * scftd_step))"
 [[ -z "$*" ]] && sleep "${LAUNCH_GAP:-1}"
-launch_cam 2 254300058 "-p gev_scftd:=$((1 * scftd_step))"
+launch_cam 2 254300058 "$(master_args 2) -p gev_scftd:=$((1 * scftd_step))"
 [[ -z "$*" ]] && sleep "${LAUNCH_GAP:-1}"
-launch_cam 3 254300053 "-p gev_scftd:=$((2 * scftd_step))"
+launch_cam 3 254300053 "$(master_args 3) -p gev_scftd:=$((2 * scftd_step))"
 [[ -z "$*" ]] && sleep "${LAUNCH_GAP:-1}"
-launch_cam 4 254300056 "-p gev_scftd:=$((3 * scftd_step))"
+launch_cam 4 254300056 "$(master_args 4) -p gev_scftd:=$((3 * scftd_step))"
 [[ -z "$*" ]] && sleep "${LAUNCH_GAP:-1}"
-launch_cam 5 254300055 "-p gev_scftd:=$((4 * scftd_step))"
+launch_cam 5 254300055 "$(master_args 5) -p gev_scftd:=$((4 * scftd_step))"
 [[ -z "$*" ]] && sleep "${LAUNCH_GAP:-1}"
-launch_cam 6 254300054 "-p gev_scftd:=$((5 * scftd_step))"
+launch_cam 6 254300054 "$(master_args 6) -p gev_scftd:=$((5 * scftd_step))"
