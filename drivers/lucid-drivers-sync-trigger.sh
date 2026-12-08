@@ -40,6 +40,14 @@ target_brightness=70
 reverse_x=true
 reverse_y=true
 
+# Test override: FLIP=0 disables the in-camera flip and uses the matching
+# no-flip Bayer format (flip can be done in post-processing instead).
+if [[ "${FLIP:-1}" == "0" ]]; then
+  reverse_x=false
+  reverse_y=false
+  pixelformat="bayer_rggb8"
+fi
+
 
 # Shared action keys/mask -- MUST be identical on all six cameras and on the
 # fire command. Defaults match the driver defaults.
@@ -57,7 +65,7 @@ ptp_domain=0
 # In-driver continuous rate (Hz) on the master. Defaults to 10 Hz so a fresh
 # launch self-fires (needed for continuous recording). Set to 0.0 for one-shot
 # only, then fire manually with ./trigger-all.sh.
-action_trigger_rate=30.0
+action_trigger_rate=${TRIGGER_RATE:-30.0}   # override: TRIGGER_RATE=0.0 ./lucid-drivers-sync-trigger.sh
 
 # Publisher QoS. For RECORDING, reliable avoids silently dropping frames when
 # the six synchronized images burst into the recorder at once (best_effort
@@ -95,38 +103,51 @@ common_args="-p pixelformat:=$pixelformat -p gamma:=$gamma -p target_brightness:
 -p action_group_mask:=$action_group_mask -p action_lead_time:=$action_lead_time \
 -p ptp_domain:=$ptp_domain \
 -p qos_reliability:=$qos_reliability -p qos_history:=$qos_history -p qos_history_depth:=$qos_history_depth \
--p gev_scpd:=$gev_scpd"
+-p gev_scpd:=$gev_scpd \
+-p load_default_profile:=${LOAD_PROFILE:-true}"
 
 # NOTE on node naming: the stock node name is hardcoded ("arena_camera_node"),
 # so all six would share the same /<node>/trigger_image service and collide.
 # We remap each node name with -r __node:=arenacamN. The absolute /trigger_all
 # service is created only on the master, so it never collides.
 
+# --- Per-driver logging ---
+# Each launch gets its own folder: ~/cam_logs/YYYYMMDD_HHMMSS/camN.log
+# Every line is mirrored to the tab (tee) and to the file. START/EXIT lines
+# record when each driver started and its exit code.
+LOGDIR="$HOME/cam_logs/$(date +%Y%m%d_%H%M%S)"
+mkdir -p "$LOGDIR"
+echo "Logging to $LOGDIR"
+export RCUTILS_LOGGING_BUFFERED_STREAM=0
+export RCUTILS_CONSOLE_OUTPUT_FORMAT="[{severity}] [{time}] [{name}]: {message}"
+
+# Optional: pass camera numbers to launch only those, e.g. "./lucid-drivers-sync-trigger.sh 3"
+CAMS="${*:-1 2 3 4 5 6}"
+echo "Launching cameras: $CAMS (gap ${LAUNCH_GAP:-1}s, trigger rate $action_trigger_rate Hz, flip x=$reverse_x y=$reverse_y, $pixelformat, load_profile=${LOAD_PROFILE:-true})"
+
+launch_cam() {
+  local n=$1 serial=$2 extra=$3
+  [[ " $CAMS " == *" $n "* ]] || return 0
+  local log="$LOGDIR/cam${n}.log"
+  gnome-terminal --tab --title=cam$n -- bash -c "\
+trap : INT; \
+echo \"[\$(date -Is)] START cam$n serial=$serial\" | tee -i -a $log; \
+stdbuf -oL -eL ros2 run arena_camera_node start --ros-args -r __node:=arenacam$n $common_args \
+  -p serial:=$serial -p topic:=/arenacam$n/images -p camera_name:=arenacam$n $extra 2>&1 | tee -i -a $log; \
+rc=\${PIPESTATUS[0]}; \
+echo \"[\$(date -Is)] EXIT cam$n code=\$rc\" | tee -i -a $log; \
+/bin/bash"
+}
+
 # Camera 1  -- ACTION MASTER (fires /trigger_all; broadcasts the action command)
-serial="254300057"
-gnome-terminal --tab --title=cam1 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam1 $common_args -p serial:=$serial -p topic:=/arenacam1/images -p camera_name:=arenacam1 -p action_master:=true -p action_trigger_rate:=$action_trigger_rate -p gev_scftd:=$((0 * scftd_step)); /bin/bash"
-sleep 1
-
-# Camera 2
-serial="254300058"
-gnome-terminal --tab --title=cam2 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam2 $common_args -p serial:=$serial -p topic:=/arenacam2/images -p camera_name:=arenacam2 -p gev_scftd:=$((1 * scftd_step)); /bin/bash"
-sleep 1
-
-# Camera 3
-serial="254300053"
-gnome-terminal --tab --title=cam3 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam3 $common_args -p serial:=$serial -p topic:=/arenacam3/images -p camera_name:=arenacam3 -p gev_scftd:=$((2 * scftd_step)); /bin/bash"
-sleep 1
-
-# Camera 4
-serial="254300056"
-gnome-terminal --tab --title=cam4 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam4 $common_args -p serial:=$serial -p topic:=/arenacam4/images -p camera_name:=arenacam4 -p gev_scftd:=$((3 * scftd_step)); /bin/bash"
-sleep 1
-
-# Camera 5
-serial="254300055"
-gnome-terminal --tab --title=cam5 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam5 $common_args -p serial:=$serial -p topic:=/arenacam5/images -p camera_name:=arenacam5 -p gev_scftd:=$((4 * scftd_step)); /bin/bash"
-sleep 1
-
-# Camera 6
-serial="254300054"
-gnome-terminal --tab --title=cam6 -- bash -c "ros2 run arena_camera_node start --ros-args -r __node:=arenacam6 $common_args -p serial:=$serial -p topic:=/arenacam6/images -p camera_name:=arenacam6 -p gev_scftd:=$((5 * scftd_step)); /bin/bash"
+launch_cam 1 254300057 "-p action_master:=true -p action_trigger_rate:=$action_trigger_rate -p gev_scftd:=$((0 * scftd_step))"
+[[ -z "$*" ]] && sleep "${LAUNCH_GAP:-1}"
+launch_cam 2 254300058 "-p gev_scftd:=$((1 * scftd_step))"
+[[ -z "$*" ]] && sleep "${LAUNCH_GAP:-1}"
+launch_cam 3 254300053 "-p gev_scftd:=$((2 * scftd_step))"
+[[ -z "$*" ]] && sleep "${LAUNCH_GAP:-1}"
+launch_cam 4 254300056 "-p gev_scftd:=$((3 * scftd_step))"
+[[ -z "$*" ]] && sleep "${LAUNCH_GAP:-1}"
+launch_cam 5 254300055 "-p gev_scftd:=$((4 * scftd_step))"
+[[ -z "$*" ]] && sleep "${LAUNCH_GAP:-1}"
+launch_cam 6 254300054 "-p gev_scftd:=$((5 * scftd_step))"
