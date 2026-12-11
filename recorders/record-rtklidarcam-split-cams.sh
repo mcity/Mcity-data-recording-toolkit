@@ -23,6 +23,7 @@
 #   <base_dir>/<run_name>/camA/
 #   <base_dir>/<run_name>/camB/
 #   <base_dir>/<run_name>/lidar_ins_tf/
+#   <base_dir>/<run_name>/camera_settings/   (each camera's full settings and driver log)
 #
 # Ctrl-C stops all three recorders cleanly (SIGINT lets mcap finalize its index).
 
@@ -107,4 +108,29 @@ echo "  camB (cam4-6)   -> $out_dir/camB           (pid $b_pid)"
 echo "  lidar_ins_tf    -> $out_dir/lidar_ins_tf   (pid $s_pid)"
 echo
 
+# --- Full camera settings, written by each driver at launch (feature_file) ---
+# Newest file per camera from the last 12 h, so a camera relaunched on its
+# own still contributes the file of its latest launch.
+settings_dir="$out_dir/camera_settings"
+mkdir -p "$settings_dir"
+newest() { find "$HOME/cam_logs" -name "$1" -mmin -720 -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -1 | cut -d' ' -f2-; }
+for n in 1 2 3 4 5 6; do
+    f=$(newest "cam${n}_features.txt")
+    if [ -n "$f" ]; then
+        cp -p "$f" "$settings_dir/arenacam${n}_features.txt"
+        echo "  arenacam$n settings: $f"
+    else
+        echo "WARNING: no settings file for arenacam$n from the last 12 h -- its full settings are NOT saved."
+    fi
+done
+echo
+
 wait
+
+# Each camera's driver log for the whole session (firmware, PTP status,
+# exposure read-backs, warnings), next to its settings file.
+for n in 1 2 3 4 5 6; do
+    f=$(newest "cam${n}.log")
+    [ -n "$f" ] && cp -p "$f" "$settings_dir/arenacam${n}.log"
+done
+echo "Camera settings and driver logs: $settings_dir"
