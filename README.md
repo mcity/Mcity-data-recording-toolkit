@@ -26,7 +26,7 @@ There is also an optional, additional rate-limiter driver which re-publishes the
 
 Each camera publishes `/arenacamN/image_raw` plus `/arenacamN/camera_info` (intrinsics from `camera_intrinsics/`). The recorders and tools use these names; the tools still read older bags that used `/arenacamN/images`. Image timestamps are **UTC**: the driver converts the cameras' PTP (TAI) time by subtracting 37 s. Bags recorded with the older driver have TAI stamps instead.
 
-Each launch writes per-camera driver logs to `~/cam_logs/<timestamp>/camN.log`. `./lucid-drivers-sync-trigger.sh 3` relaunches only cam3, and `cam_watch.py` shows live per-camera frame rates and drops.
+Each launch writes per-camera driver logs to `~/cam_logs/<timestamp>/camN.log`, and each driver saves its camera's full settings next to its log as `camN_features.txt` (driver parameter `feature_file`). The split recorders copy each camera's newest settings file into `<run_dir>/camera_settings/` when recording starts, and its driver log when recording stops. `./lucid-drivers-sync-trigger.sh 3` relaunches only cam3, and `cam_watch.py` shows live per-camera frame rates and drops.
 
 This **supersedes** `lucid-drivers-autoexposure-trigger-mode.sh`: with the updated driver, `trigger_mode=true` performs action-command sync (not software trigger), so that older script would configure the cameras but never fire.
 

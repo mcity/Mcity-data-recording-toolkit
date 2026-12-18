@@ -29,6 +29,7 @@
 #   <base_dir>/<run_name>/camB/
 #   <base_dir>/<run_name>/lidar_ins_tf/
 #   <base_dir>/<run_name>/camera_params.yaml
+#   <base_dir>/<run_name>/camera_settings/   (each camera's full settings and driver log)
 #
 # Ctrl-C stops all three recorders cleanly (SIGINT lets mcap finalize its index).
 # The script only returns once all three have finished writing.
@@ -146,9 +147,34 @@ else
 fi
 echo
 
+# --- Full camera settings, written by each driver at launch (feature_file) ---
+# Newest file per camera from the last 12 h, so a camera relaunched on its
+# own still contributes the file of its latest launch.
+settings_dir="$out_dir/camera_settings"
+mkdir -p "$settings_dir"
+newest() { find "$HOME/cam_logs" -name "$1" -mmin -720 -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -1 | cut -d' ' -f2-; }
+for n in 1 2 3 4 5 6; do
+    f=$(newest "cam${n}_features.txt")
+    if [ -n "$f" ]; then
+        cp -p "$f" "$settings_dir/arenacam${n}_features.txt"
+        echo "  arenacam$n settings: $f"
+    else
+        echo "WARNING: no settings file for arenacam$n from the last 12 h -- its full settings are NOT saved."
+    fi
+done
+echo
+
 # Loop so the script keeps waiting while the recorders finalize after Ctrl-C
 # (a plain wait returns as soon as the trap fires).
 while kill -0 "$a_pid" 2>/dev/null || kill -0 "$b_pid" 2>/dev/null || kill -0 "$s_pid" 2>/dev/null; do
     wait "$a_pid" "$b_pid" "$s_pid"
 done
 echo "All recorders finished."
+
+# Each camera's driver log for the whole session (firmware, PTP status,
+# exposure read-backs, warnings), next to its settings file.
+for n in 1 2 3 4 5 6; do
+    f=$(newest "cam${n}.log")
+    [ -n "$f" ] && cp -p "$f" "$settings_dir/arenacam${n}.log"
+done
+echo "Camera settings and driver logs: $settings_dir"

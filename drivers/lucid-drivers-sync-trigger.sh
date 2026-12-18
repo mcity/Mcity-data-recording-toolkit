@@ -147,7 +147,8 @@ common_args="-p pixelformat:=$pixelformat -p gamma:=$gamma -p target_brightness:
 # --- Per-driver logging ---
 # Each launch gets its own folder: ~/cam_logs/YYYYMMDD_HHMMSS/camN.log
 # Every line is mirrored to the tab (tee) and to the file. START/EXIT lines
-# record when each driver started and its exit code.
+# record when each driver started and its exit code. Each driver also saves
+# its camera's full settings there as camN_features.txt (feature_file).
 LOGDIR="$HOME/cam_logs/$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$LOGDIR"
 echo "Logging to $LOGDIR"
@@ -178,7 +179,8 @@ trap : INT; \
 echo \"[\$(date -Is)] START cam$n serial=$serial\" | tee -i -a $log; \
 stdbuf -oL -eL ros2 run arena_camera_node start --ros-args -r __node:=arenacam$n $common_args \
   -p serial:=$serial -p topic:=/arenacam$n/image_raw -p camera_name:=arenacam$n \
-  -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam$n.json' $extra 2>&1 | tee -i -a $log; \
+  -p camera_intrinsics_file:='$intrinsics_dir/intrinsics_matlab-cam$n.json' \
+  -p feature_file:=$LOGDIR/cam${n}_features.txt $extra 2>&1 | tee -i -a $log; \
 rc=\${PIPESTATUS[0]}; \
 echo \"[\$(date -Is)] EXIT cam$n code=\$rc\" | tee -i -a $log; \
 /bin/bash"
